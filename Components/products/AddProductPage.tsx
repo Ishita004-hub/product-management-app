@@ -2,7 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, ChevronDown, ImagePlus, X, Trash2 } from "lucide-react";
+import {
+  ChevronRight,
+  ChevronDown,
+  ImagePlus,
+  X,
+  Check,
+  Trash2,
+} from "lucide-react";
 
 // STEP NAMES
 const steps = ["Description", "Variants", "Combinations", "Price Info"];
@@ -33,11 +40,8 @@ export default function AddProductPage() {
   const [productName, setProductName] = useState("");
   const [category, setCategory] = useState("");
   const [brand, setBrand] = useState("");
-  const [description, setDescription] = useState("");
   const [image, setImage] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [aiError, setAiError] = useState("");
 
   // VARIANTS STATE
   const [options, setOptions] = useState<ProductOption[]>([
@@ -146,44 +150,6 @@ export default function AddProductPage() {
     };
 
     reader.readAsDataURL(file);
-  };
-
-  // GENERATE PRODUCT DESCRIPTION USING AI
-  const handleGenerateDescription = async () => {
-    if (!productName.trim() || !category || !brand.trim()) {
-      setAiError("Please enter product name, category and brand first.");
-      return;
-    }
-
-    try {
-      setIsGenerating(true);
-      setAiError("");
-
-      const response = await fetch("/api/generate-description", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          productName,
-          category,
-          brand,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to generate description");
-      }
-
-      setDescription(data.description);
-    } catch (error) {
-      console.error("Description generation error:", error);
-      setAiError("Unable to generate description. Please try again.");
-    } finally {
-      setIsGenerating(false);
-    }
   };
 
   // REMOVE IMAGE
@@ -363,7 +329,6 @@ export default function AddProductPage() {
       category,
       brand: brand.trim(),
       image,
-      description: description.trim(),
 
       // VARIANTS
       options: options.map((option) => ({
@@ -453,19 +418,21 @@ export default function AddProductPage() {
         {steps.map((step, index) => (
           <div key={step} className="flex items-center gap-2">
             <button
-              type="button"
               onClick={() => {
                 if (index <= activeStep) {
                   setActiveStep(index);
                   setError("");
                 }
               }}
-              className={`flex items-center rounded-[5px] px-3 py-2 text-[12px] ${
+              className={`flex items-center gap-1 rounded-[5px] px-3 py-2 text-[12px] ${
                 activeStep === index
                   ? "bg-[#DFF1FC] font-medium text-[#1F8CD0]"
-                  : "bg-white font-normal text-[#667085]"
+                  : index < activeStep
+                    ? "bg-[#E9F7EF] text-green-700"
+                    : "text-gray-500"
               }`}
             >
+              {index < activeStep && <Check size={13} />}
               {step}
             </button>
 
@@ -475,10 +442,11 @@ export default function AddProductPage() {
           </div>
         ))}
       </div>
+
       {/* DESCRIPTION */}
       {activeStep === 0 && (
         <div
-          className="box-border min-h-[385px] w-[500px] max-w-full rounded-[12px] bg-white px-6 pt-6"
+          className="box-border h-[385px] w-[500px] max-w-full rounded-[12px] bg-white px-6 pt-6"
           style={{
             boxShadow: "0px 0px 20px -2px #0000001A",
           }}
@@ -541,36 +509,6 @@ export default function AddProductPage() {
               onChange={(e) => setBrand(e.target.value)}
               className="h-[40px] w-full rounded-[8px] border border-[#0000002E] bg-white px-[15px] text-[14px] text-black outline-none focus:border-[#1F8CD0]"
             />
-          </div>
-
-          {/* PRODUCT DESCRIPTION */}
-          <div className="mb-[14px]">
-            <div className="mb-[8px] flex items-center justify-between">
-              <label className="font-['Work_Sans'] text-[14px] leading-[16px] text-black">
-                Product Description
-              </label>
-
-              <button
-                type="button"
-                onClick={handleGenerateDescription}
-                disabled={isGenerating}
-                className="rounded-[6px] bg-[#1F8CD0] px-3 py-2 text-[12px] text-white disabled:opacity-50"
-              >
-                {isGenerating ? "Generating..." : "✨ Generate with AI"}
-              </button>
-            </div>
-
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Enter product description or generate it using AI"
-              rows={3}
-              className="w-full resize-none rounded-[8px] border border-[#0000002E] bg-white px-[15px] py-3 text-[14px] text-black placeholder:text-gray-400 outline-none focus:border-[#1F8CD0]"
-            />
-
-            {aiError && (
-              <p className="mt-2 text-[12px] text-red-500">{aiError}</p>
-            )}
           </div>
 
           {/* IMAGE UPLOAD */}
